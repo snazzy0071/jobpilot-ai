@@ -89,7 +89,7 @@ const nextConfig: NextConfig = {
   // @sparticuz/chromium's own README says it "must be marked as
   // external," since it locates its binary via a path relative to
   // itself, which breaks once bundled.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "puppeteer", "puppeteer-core", "@sparticuz/chromium"],
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "@napi-rs/canvas", "puppeteer", "puppeteer-core", "@sparticuz/chromium"],
   // The Chromium binary @sparticuz/chromium unpacks at runtime lives in its
   // `bin/` folder (four Brotli archives), which the package finds with
   // `import.meta.url` + "../bin" — a path Next's file tracing can't follow,

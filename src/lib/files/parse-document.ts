@@ -1,5 +1,5 @@
 import "server-only";
-import { PDFParse, PasswordException, InvalidPDFException } from "pdf-parse";
+import type { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
 import { detectFileKind } from "@/lib/files/magic-bytes";
 import { analyzePdfFormat, analyzeDocxFormat, type AtsFormatAnalysis } from "@/lib/files/ats-format-analysis";
@@ -46,10 +46,23 @@ function truncate(text: string): string {
   return text.length > MAX_EXTRACTED_TEXT_LENGTH ? text.slice(0, MAX_EXTRACTED_TEXT_LENGTH) : text;
 }
 
+// pdf-parse (pdfjs) is loaded only when a PDF is actually read, never at module load. pdfjs needs browser globals
+// such as DOMMatrix, which plain Node on Vercel lacks; imported at the top of this file it crashed every Server Action
+// that shares a bundle with it (every CV editor autosave showed "Minified React error #441") before any of them ran.
+// `pdf-parse/worker` is pdf-parse's own serverless setup: it installs DOMMatrix/Path2D/ImageData from @napi-rs/canvas
+// and supplies a matching CanvasFactory, so PDF parsing itself works on Vercel too.
+async function loadPdfParse() {
+  const worker = await import("pdf-parse/worker");
+  const pdf = await import("pdf-parse");
+  return { ...pdf, CanvasFactory: worker.CanvasFactory };
+}
+
 async function parsePdf(buffer: Buffer): Promise<ParseDocumentResult> {
   let parser: PDFParse | null = null;
+  let lib: Awaited<ReturnType<typeof loadPdfParse>> | null = null;
   try {
-    parser = new PDFParse({ data: buffer });
+    lib = await loadPdfParse();
+    parser = new lib.PDFParse({ data: buffer, CanvasFactory: lib.CanvasFactory });
     const result = await parser.getText();
     const text = truncate(result.text.trim());
     if (text.length < MIN_EXTRACTED_TEXT_LENGTH) {
@@ -62,10 +75,10 @@ async function parsePdf(buffer: Buffer): Promise<ParseDocumentResult> {
     const formatAnalysis = await analyzePdfFormat(parser, result, buffer);
     return { document: { text, fileType: "pdf", formatAnalysis } };
   } catch (err) {
-    if (err instanceof PasswordException) {
+    if (lib && err instanceof lib.PasswordException) {
       return { error: "That PDF is password-protected — remove the password and try again." };
     }
-    if (err instanceof InvalidPDFException) {
+    if (lib && err instanceof lib.InvalidPDFException) {
       return { error: "That file doesn't look like a valid PDF." };
     }
     console.error("PDF parsing failed:", err);
