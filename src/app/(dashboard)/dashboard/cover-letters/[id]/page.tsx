@@ -74,9 +74,13 @@ export default async function CoverLetterEditorPage({ params }: { params: Promis
         <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
           <div className="flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label>Template</Label>
+              {/* The current template's name sits beside the label, not under the button: a line below pushed this
+                  button higher than Export PDF and Version history, which the row aligns by their bottom edge. */}
+              <Label>
+                Template
+                <span className="font-normal text-muted-foreground">· {getCoverLetterTemplate(data.template).name}</span>
+              </Label>
               <CoverLetterTemplatePickerDialog coverLetterId={data.coverLetterId} currentTemplate={data.template} />
-              <p className="max-w-40 text-xs text-muted-foreground">{getCoverLetterTemplate(data.template).name}</p>
             </div>
 
             <div className="flex flex-col gap-1.5">
