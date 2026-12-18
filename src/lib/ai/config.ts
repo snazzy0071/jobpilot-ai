@@ -14,6 +14,10 @@
 // the default" behavior real.
 export const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
 export const DEFAULT_MAX_TOKENS = 2048;
+// Structured answers (ATS scan: up to 60 keywords, 8 fixes, strengths and a summary) can run past 2048 tokens. A cut-off
+// tool call fails schema validation on every attempt, which users saw as "Something went wrong generating that".
+// Only the tokens actually written are billed, so a higher ceiling costs nothing extra.
+export const DEFAULT_STRUCTURED_MAX_TOKENS = 8192;
 
 // Claude Sonnet 5 and newer think by default when `thinking` is left out, and the API rejects a forced tool call
 // (`tool_choice: {type: "tool"}`) while thinking is on: every structured AI feature (ATS scan, LinkedIn rewrite, CV
@@ -35,7 +39,7 @@ const MODELS_THAT_ACCEPT_DISABLED_THINKING = new Set([
 export function acceptsDisabledThinking(model: string): boolean {
   return MODELS_THAT_ACCEPT_DISABLED_THINKING.has(model);
 }
-export const DEFAULT_TIMEOUT_MS = 30_000;
+export const DEFAULT_TIMEOUT_MS = 90_000;
 
 // Transport-level retries (network errors, 429s, 5xxs) are handled by
 // the Anthropic SDK client itself via its own `maxRetries` option — see

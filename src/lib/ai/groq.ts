@@ -63,7 +63,7 @@ export async function groqChat(options: {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS * 2);
+  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(GROQ_URL, {

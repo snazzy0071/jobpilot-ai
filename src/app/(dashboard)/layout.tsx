@@ -24,6 +24,9 @@ import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 // ancestor's).
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
+// AI actions (ATS scan, rewrites) can take longer than a minute on a large CV; let every dashboard page's function run long enough.
+export const maxDuration = 120;
+
 export default async function DashboardLayout({
   children,
 }: {

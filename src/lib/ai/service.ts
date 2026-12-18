@@ -11,6 +11,7 @@ import { getAIClient } from "@/lib/ai/client";
 import {
   DEFAULT_MODEL,
   DEFAULT_MAX_TOKENS,
+  DEFAULT_STRUCTURED_MAX_TOKENS,
   STRUCTURED_OUTPUT_RETRY_ATTEMPTS,
   MAX_LOGGED_ERROR_MESSAGE_LENGTH,
   acceptsDisabledThinking,
@@ -259,7 +260,7 @@ export async function generateStructured<T>(options: GenerateStructuredOptions<T
     prompt,
     schema,
     model = DEFAULT_MODEL,
-    maxTokens = DEFAULT_MAX_TOKENS,
+    maxTokens = DEFAULT_STRUCTURED_MAX_TOKENS,
   } = options;
   const startedAt = Date.now();
   const provider = getAIProvider();
