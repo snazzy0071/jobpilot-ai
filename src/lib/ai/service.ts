@@ -17,6 +17,7 @@ import {
   acceptsDisabledThinking,
 } from "@/lib/ai/config";
 import { logAIUsage } from "@/lib/ai/logging";
+import { parseWithLengthRepair } from "@/lib/ai/repair-structured";
 import { AIServiceError } from "@/lib/ai/errors";
 import { GROQ_DEFAULT_MODEL, GroqHTTPError, GroqTimeoutError, getGroqApiKey, groqChat } from "@/lib/ai/groq";
 
@@ -291,7 +292,7 @@ export async function generateStructured<T>(options: GenerateStructuredOptions<T
           lastError = new Error("Model did not return the expected structured tool call.");
           continue;
         }
-        const parsedGroq = schema.safeParse(result.toolInput);
+        const parsedGroq = parseWithLengthRepair(schema, result.toolInput);
         if (!parsedGroq.success) {
           lastError = parsedGroq.error;
           continue;
@@ -340,7 +341,7 @@ export async function generateStructured<T>(options: GenerateStructuredOptions<T
         continue;
       }
 
-      const parsed = schema.safeParse(toolUse.input);
+      const parsed = parseWithLengthRepair(schema, toolUse.input);
       if (!parsed.success) {
         lastError = parsed.error;
         continue;
