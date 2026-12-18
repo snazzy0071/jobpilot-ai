@@ -13,6 +13,7 @@ import {
   DEFAULT_MAX_TOKENS,
   STRUCTURED_OUTPUT_RETRY_ATTEMPTS,
   MAX_LOGGED_ERROR_MESSAGE_LENGTH,
+  acceptsDisabledThinking,
 } from "@/lib/ai/config";
 import { logAIUsage } from "@/lib/ai/logging";
 import { AIServiceError } from "@/lib/ai/errors";
@@ -191,6 +192,7 @@ export async function generateText(options: GenerateTextOptions): Promise<string
       max_tokens: maxTokens,
       system,
       messages: [{ role: "user", content: prompt }],
+      ...(acceptsDisabledThinking(model) ? { thinking: { type: "disabled" as const } } : {}),
     });
 
     const textBlock = response.content.find(
@@ -306,10 +308,12 @@ export async function generateStructured<T>(options: GenerateStructuredOptions<T
         return parsedGroq.data;
       }
 
+      const forced = acceptsDisabledThinking(model);
       const response = await client.messages.create({
         model,
         max_tokens: maxTokens,
-        system,
+        // Without a forced tool call, the instruction to answer through the tool has to be in the prompt.
+        system: forced ? system : `${system ?? ""}\n\nGive your answer by calling the ${toolName} tool.`.trim(),
         messages: [{ role: "user", content: prompt }],
         tools: [
           {
@@ -318,7 +322,9 @@ export async function generateStructured<T>(options: GenerateStructuredOptions<T
             input_schema: inputSchema,
           },
         ],
-        tool_choice: { type: "tool", name: toolName },
+        ...(forced
+          ? { thinking: { type: "disabled" as const }, tool_choice: { type: "tool" as const, name: toolName } }
+          : { tool_choice: { type: "auto" as const } }),
       });
 
       totalInputTokens += response.usage.input_tokens;

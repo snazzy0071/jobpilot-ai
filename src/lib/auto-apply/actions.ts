@@ -98,7 +98,12 @@ export async function saveAutoApplySettings(formData: FormData): Promise<Result>
     },
     { onConflict: "user_id" },
   );
-  if (error) return { error: "Couldn't save your settings — try again." };
+  if (error) {
+    // The database's reason (a constraint, a missing column on a database whose migrations are behind) goes to the server
+    // log and, briefly, to the screen, so a failed save says what went wrong instead of only "try again".
+    console.error("Auto-Apply settings save failed:", error);
+    return { error: `Couldn't save your settings — try again. (Details: ${(error.message || error.code || "unknown").slice(0, 160)})` };
+  }
 
   if (giveConsent) await log(ctx.admin, ctx.user.id, null, "consent_given", { version: CONSENT_VERSION });
   if (data.enabled !== before.enabled) await log(ctx.admin, ctx.user.id, null, data.enabled ? "enabled" : "disabled");

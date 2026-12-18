@@ -14,6 +14,27 @@
 // the default" behavior real.
 export const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
 export const DEFAULT_MAX_TOKENS = 2048;
+
+// Claude Sonnet 5 and newer think by default when `thinking` is left out, and the API rejects a forced tool call
+// (`tool_choice: {type: "tool"}`) while thinking is on: every structured AI feature (ATS scan, LinkedIn rewrite, CV
+// and cover-letter rewrites) failed with "Something went wrong generating that". The prompts here were written for
+// direct answers, so requests turn thinking off on the models that allow it and keep the forced tool call. Models
+// that can't turn thinking off (Claude Opus 5.5, Sonnet 5.5, Fable) get an ordinary `auto` tool choice instead.
+const MODELS_THAT_ACCEPT_DISABLED_THINKING = new Set([
+  "claude-sonnet-5",
+  "claude-opus-5",
+  "claude-haiku-5-5",
+  "claude-opus-4-8",
+  "claude-opus-4-7",
+  "claude-opus-4-6",
+  "claude-sonnet-4-6",
+  "claude-haiku-4-5",
+  "claude-haiku-4-5-20251001",
+]);
+
+export function acceptsDisabledThinking(model: string): boolean {
+  return MODELS_THAT_ACCEPT_DISABLED_THINKING.has(model);
+}
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
 // Transport-level retries (network errors, 429s, 5xxs) are handled by
@@ -49,7 +70,7 @@ export const MAX_LOGGED_ERROR_MESSAGE_LENGTH = 300;
  * reporting; provider pricing changes independently of this file.
  */
 export const MODEL_PRICING_PER_MILLION_TOKENS: Record<string, { input: number; output: number }> = {
-  "claude-sonnet-5": { input: 3, output: 15 },
+  "claude-sonnet-5": { input: 2, output: 10 },
   "claude-opus-5": { input: 15, output: 75 },
   "claude-haiku-4-5-20251001": { input: 0.8, output: 4 },
   "claude-fable-5-1": { input: 3, output: 15 },

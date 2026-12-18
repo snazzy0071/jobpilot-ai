@@ -37,6 +37,33 @@ describe("generateStructured", () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it("turns thinking off for the forced tool call, which the API rejects while Claude Sonnet 5 thinks", async () => {
+    const create = vi.fn().mockResolvedValue(toolUseResponse({ overall: 82, summary: "Good match." }));
+    const { getAIClient } = await import("@/lib/ai/client");
+    (getAIClient as ReturnType<typeof vi.fn>).mockReturnValue(fakeClient(create));
+
+    const { generateStructured } = await import("@/lib/ai/service");
+    await generateStructured({ operation: "test_op", prompt: "score this", schema, model: "claude-sonnet-5" });
+
+    const body = create.mock.calls[0][0];
+    expect(body.thinking).toEqual({ type: "disabled" });
+    expect(body.tool_choice).toEqual({ type: "tool", name: "respond" });
+  });
+
+  it("uses an auto tool choice on a model that can't turn thinking off", async () => {
+    const create = vi.fn().mockResolvedValue(toolUseResponse({ overall: 82, summary: "Good match." }));
+    const { getAIClient } = await import("@/lib/ai/client");
+    (getAIClient as ReturnType<typeof vi.fn>).mockReturnValue(fakeClient(create));
+
+    const { generateStructured } = await import("@/lib/ai/service");
+    await generateStructured({ operation: "test_op", prompt: "score this", schema, model: "claude-opus-5-5" });
+
+    const body = create.mock.calls[0][0];
+    expect(body.thinking).toBeUndefined();
+    expect(body.tool_choice).toEqual({ type: "auto" });
+    expect(body.system).toContain("calling the respond tool");
+  });
+
   it("retries after a response that fails schema validation, and returns the valid retry", async () => {
     const create = vi
       .fn()
